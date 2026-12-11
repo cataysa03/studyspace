@@ -1,0 +1,553 @@
+openapi: 3.0.3
+info:
+  title: StudySpace API
+  version: 1.0.0
+  description: |
+    REST API of StudySpace, a university study room reservation system.
+
+    * Base URL through the backend web server: `http://localhost:8081/api`. Express itself has no `/api` prefix.
+    * Authentication: the `studyspace_session` HttpOnly cookie, set by `POST /auth/sign-in`. Browsers send it with
+      `credentials: 'include'`. CORS allows only the frontend origin.
+    * Every date and time in requests and responses is **library local time** (`APP_TIMEZONE`, see
+      `GET /opening-hours`). Fields ending in `_at` are ISO 8601 instants in UTC.
+    * Errors always have the body `{ "code": "...", "message": "..." }`. The codes are listed in the `Error` schema.
+servers:
+  - url: http://localhost:8081/api
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Rooms
+  - name: Schedule
+  - name: Bookings
+  - name: Door panel
+  - name: Statistics
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness and database check
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, example: ok } } } } } }
+
+  # ------------------------------------------------------------------ auth
+  /auth/sign-up:
+    post:
+      tags: [Auth]
+      summary: Create a student account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string, minLength: 2, maxLength: 50 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 200 }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '409': { description: '`user_exists` (the e-mail or the username, ignoring case)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/sign-in:
+    post:
+      tags: [Auth]
+      summary: Sign in and receive the session cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Signed in
+          headers: { Set-Cookie: { schema: { type: string }, description: 'studyspace_session=<JWT>; HttpOnly; SameSite=Lax; Max-Age=604800' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { description: '`invalid_credentials`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/sign-out:
+    post:
+      tags: [Auth]
+      summary: Clear the session cookie
+      responses:
+        '204': { description: Signed out }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: The signed-in user
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Send a reset link (mailer stub writes it to the log). Always 204.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email } } } } }
+      responses:
+        '204': { description: Accepted, whether or not the e-mail exists }
+        '400': { $ref: '#/components/responses/Validation' }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Set a new password with a reset token (valid 1 h, single use)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 8 }
+      responses:
+        '204': { description: Password changed }
+        '400': { description: '`validation` or `invalid_token`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  # ------------------------------------------------------------------ rooms
+  /rooms:
+    get:
+      tags: [Rooms]
+      summary: Room catalogue (active rooms; admins may add `all=true`)
+      parameters:
+        - { name: min_capacity, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 1 } }
+        - { name: amenities, in: query, description: 'Comma-separated amenity keys; the room must have all of them', schema: { type: string, example: '1,3' } }
+        - { name: all, in: query, description: 'Admins only: include inactive rooms', schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Room' } } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+    post:
+      tags: [Rooms]
+      summary: Create a room (admin)
+      requestBody: { $ref: '#/components/requestBodies/RoomInput' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: '`room_code_exists`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /rooms/{room_key}:
+    parameters: [{ $ref: '#/components/parameters/RoomKey' }]
+    put:
+      tags: [Rooms]
+      summary: Update a room and replace its amenities (admin)
+      requestBody: { $ref: '#/components/requestBodies/RoomInput' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`room_code_exists`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      tags: [Rooms]
+      summary: Delete a room without booking history (admin)
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`room_in_use`: the room has bookings; deactivate it instead', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /rooms/{room_key}/availability:
+    parameters: [{ $ref: '#/components/parameters/RoomKey' }]
+    get:
+      tags: [Rooms]
+      summary: One room's day for the timeline (no personal data)
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room: { $ref: '#/components/schemas/Room' }
+                  date: { type: string, format: date }
+                  opening_hours: { nullable: true, type: object, properties: { opens_at: { type: string, example: '08:00' }, closes_at: { type: string, example: '22:00' } } }
+                  bookings: { type: array, items: { type: object, properties: { start_time: { type: string }, end_time: { type: string }, status: { $ref: '#/components/schemas/BookingStatus' } } } }
+                  closures: { type: array, items: { type: object, properties: { closure_key: { type: integer }, reason: { type: string }, whole_library: { type: boolean }, start_time: { type: string }, end_time: { type: string } } } }
+                  today: { type: string, format: date }
+                  now_time: { type: string, example: '10:42' }
+        '400': { $ref: '#/components/responses/Validation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /amenities:
+    get:
+      tags: [Rooms]
+      summary: Amenity catalogue (reference data)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Amenity' } } } } }
+
+  # ------------------------------------------------------------------ schedule
+  /opening-hours:
+    get:
+      tags: [Schedule]
+      summary: Weekly opening hours plus the library clock
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timezone: { type: string, example: Europe/Prague }
+                  today: { type: string, format: date }
+                  now_time: { type: string, example: '10:42' }
+                  weekdays: { type: array, items: { $ref: '#/components/schemas/OpeningDay' } }
+    put:
+      tags: [Schedule]
+      summary: Replace the weekly opening hours (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekdays]
+              properties:
+                weekdays: { type: array, minItems: 7, maxItems: 7, items: { $ref: '#/components/schemas/OpeningDay' } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: object, properties: { weekdays: { type: array, items: { $ref: '#/components/schemas/OpeningDay' } } } } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /closures:
+    get:
+      tags: [Schedule]
+      summary: Current and future closures
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Closure' } } } } }
+    post:
+      tags: [Schedule]
+      summary: Create a closure (admin). Cancels overlapping active bookings and notifies their owners.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [room_key, starts_at, ends_at, reason]
+              properties:
+                room_key: { type: integer, nullable: true, description: 'null = whole library' }
+                starts_at: { type: string, example: '2026-12-14T09:00', description: Local date and time }
+                ends_at: { type: string, example: '2026-12-14T13:00' }
+                reason: { type: string, maxLength: 200 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Closure'
+                  - type: object
+                    properties: { cancelled_bookings: { type: integer } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /closures/{closure_key}:
+    delete:
+      tags: [Schedule]
+      summary: Remove a closure (admin). Cancelled bookings are not restored.
+      parameters: [{ name: closure_key, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '204': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ------------------------------------------------------------------ bookings
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Book a room (student or admin)
+      description: |
+        Applies rules BR1–BR12 (see docs/IMPLEMENTATION_PLAN.md) in one transaction. Overlaps are finally rejected
+        by PostgreSQL exclusion constraints, so concurrent requests cannot double-book.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [room_key, date, start_time, end_time, attendees]
+              properties:
+                room_key: { type: integer }
+                date: { type: string, format: date }
+                start_time: { type: string, example: '10:00' }
+                end_time: { type: string, example: '11:30', description: 'may be 24:00' }
+                attendees: { type: integer, minimum: 1 }
+                purpose: { type: string, maxLength: 200 }
+      responses:
+        '201': { description: Booked, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '400': { description: '`validation`, `invalid_slot`, `outside_opening_hours`, `slot_in_past`, `too_far_ahead`, `capacity_exceeded`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: '`booking_banned`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`slot_taken`, `double_booking`, `room_closed`, `room_inactive`, `weekly_quota_exceeded`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    get:
+      tags: [Bookings]
+      summary: All bookings with filters (admin, at most 200)
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BookingStatus' } }
+        - { name: room_key, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Booking' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /bookings/{booking_key}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel a booking (owner before the start; admin any active booking before the end)
+      parameters: [{ name: booking_key, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/Booking' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`booking_not_cancellable`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /me/bookings:
+    get:
+      tags: [Bookings]
+      summary: The signed-in user's bookings, newest first
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Booking' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/standing:
+    get:
+      tags: [Bookings]
+      summary: Strikes, ban and weekly usage of the signed-in user
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  strikes: { type: integer }
+                  strike_limit: { type: integer, example: 3 }
+                  banned_until: { type: string, format: date-time, nullable: true }
+                  exempt: { type: boolean, description: admins are not limited }
+                  week_used_minutes: { type: integer }
+                  week_limit_minutes: { type: integer, example: 360 }
+                  week_left_minutes: { type: integer }
+                  ban_days: { type: integer, example: 7 }
+                  strike_window_days: { type: integer, example: 30 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ------------------------------------------------------------------ door panel
+  /panel/{room_code}:
+    parameters: [{ $ref: '#/components/parameters/RoomCode' }]
+    get:
+      tags: [Door panel]
+      summary: State of the room for its door panel (public, no personal data)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room: { type: object, properties: { code: { type: string }, name: { type: string }, floor: { type: integer }, capacity: { type: integer } } }
+                  today: { type: string, format: date }
+                  now_time: { type: string }
+                  opening_hours: { nullable: true, type: object, properties: { opens_at: { type: string }, closes_at: { type: string } } }
+                  state: { type: string, enum: [free, check_in_open, occupied, closed, outside_hours] }
+                  closure: { nullable: true, type: object, properties: { reason: { type: string }, until: { type: string, nullable: true } } }
+                  current: { $ref: '#/components/schemas/PanelBooking' }
+                  check_in_closes_at: { type: string, format: date-time, nullable: true }
+                  upcoming: { type: array, items: { $ref: '#/components/schemas/PanelBooking' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /panel/{room_code}/check-in:
+    parameters: [{ $ref: '#/components/parameters/RoomCode' }]
+    post:
+      tags: [Door panel]
+      summary: Check in with the booking code (rate-limited)
+      requestBody: { $ref: '#/components/requestBodies/BookingCode' }
+      responses:
+        '200': { description: Checked in, content: { application/json: { schema: { $ref: '#/components/schemas/PanelBooking' } } } }
+        '400': { $ref: '#/components/responses/Validation' }
+        '404': { description: '`invalid_booking_code` (also for a code of another room)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: '`check_in_closed`, `already_checked_in`, `booking_not_active`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /panel/{room_code}/release:
+    parameters: [{ $ref: '#/components/parameters/RoomCode' }]
+    post:
+      tags: [Door panel]
+      summary: End a checked-in booking now and free the rest of the slot (rate-limited)
+      requestBody: { $ref: '#/components/requestBodies/BookingCode' }
+      responses:
+        '200': { description: Completed, content: { application/json: { schema: { $ref: '#/components/schemas/PanelBooking' } } } }
+        '404': { description: '`invalid_booking_code`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: '`booking_not_active`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  # ------------------------------------------------------------------ statistics
+  /stats/utilisation:
+    get:
+      tags: [Statistics]
+      summary: Utilisation per room for a date range of at most 62 days (admin)
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  open_minutes_per_room: { type: integer }
+                  rooms:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        room_key: { type: integer }
+                        code: { type: string }
+                        name: { type: string }
+                        is_active: { type: boolean }
+                        bookings: { type: integer }
+                        booked_minutes: { type: integer }
+                        used_minutes: { type: integer }
+                        no_shows: { type: integer }
+                        cancellations: { type: integer }
+                        utilisation_percent: { type: number, example: 37.5 }
+        '400': { $ref: '#/components/responses/Validation' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  parameters:
+    RoomKey: { name: room_key, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    RoomCode: { name: room_code, in: path, required: true, schema: { type: string, example: G-02 } }
+
+  requestBodies:
+    RoomInput:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, name, capacity]
+            properties:
+              code: { type: string, pattern: '^[A-Za-z0-9-]{2,12}$', description: stored in upper case }
+              name: { type: string, maxLength: 100 }
+              floor: { type: integer, minimum: -5, maximum: 50, default: 0 }
+              capacity: { type: integer, minimum: 1, maximum: 50 }
+              description: { type: string, maxLength: 1000 }
+              is_active: { type: boolean, default: true }
+              amenity_keys: { type: array, items: { type: integer } }
+    BookingCode:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, required: [code], properties: { code: { type: string, example: K7P3XQ, description: '6 characters, case-insensitive' } } }
+
+  responses:
+    Validation: { description: '`validation`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: '`unauthorized`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: '`forbidden`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: '`not_found`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooMany: { description: '`too_many_requests`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [generic, validation, unauthorized, forbidden, not_found, too_many_requests, user_exists, invalid_credentials,
+                 invalid_token, invalid_slot, outside_opening_hours, slot_in_past, too_far_ahead, capacity_exceeded, room_inactive,
+                 room_closed, slot_taken, double_booking, weekly_quota_exceeded, booking_banned, booking_not_cancellable,
+                 invalid_booking_code, already_checked_in, booking_not_active, check_in_closed, room_in_use, room_code_exists]
+        message: { type: string, description: Human-readable English explanation }
+    User:
+      type: object
+      properties:
+        user_key: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [student, admin] }
+        created_at: { type: string, format: date-time }
+    Amenity:
+      type: object
+      properties: { amenity_key: { type: integer }, name: { type: string } }
+    Room:
+      type: object
+      properties:
+        room_key: { type: integer }
+        code: { type: string, example: G-02 }
+        name: { type: string }
+        floor: { type: integer }
+        capacity: { type: integer }
+        description: { type: string }
+        is_active: { type: boolean }
+        amenities: { type: array, items: { $ref: '#/components/schemas/Amenity' } }
+    OpeningDay:
+      type: object
+      required: [weekday, opens_at, closes_at]
+      properties:
+        weekday: { type: integer, minimum: 1, maximum: 7, description: '1 = Monday' }
+        opens_at: { type: string, nullable: true, example: '08:00', description: 'null = closed' }
+        closes_at: { type: string, nullable: true, example: '22:00', description: 'may be 24:00' }
+    Closure:
+      type: object
+      properties:
+        closure_key: { type: integer }
+        room_key: { type: integer, nullable: true }
+        room_code: { type: string, nullable: true }
+        room_name: { type: string, nullable: true }
+        reason: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        starts_local: { type: string, example: '2026-12-14T09:00' }
+        ends_local: { type: string, example: '2026-12-14T13:00' }
+    BookingStatus:
+      type: string
+      enum: [booked, checked_in, completed, cancelled, no_show]
+    Booking:
+      type: object
+      properties:
+        booking_key: { type: integer }
+        code: { type: string, example: K7P3XQ }
+        room_key: { type: integer }
+        room_code: { type: string }
+        room_name: { type: string }
+        user_key: { type: integer }
+        username: { type: string }
+        email: { type: string, description: only in admin responses }
+        date: { type: string, format: date }
+        start_time: { type: string, example: '10:00' }
+        end_time: { type: string, example: '11:30' }
+        start_at: { type: string, format: date-time }
+        end_at: { type: string, format: date-time }
+        attendees: { type: integer }
+        purpose: { type: string }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        created_at: { type: string, format: date-time }
+        checked_in_at: { type: string, format: date-time, nullable: true }
+        cancelled_at: { type: string, format: date-time, nullable: true }
+        cancel_reason: { type: string, enum: [user, admin, closure], nullable: true }
+    PanelBooking:
+      type: object
+      nullable: true
+      description: A booking as shown on a public screen (no code, no person)
+      properties:
+        start_time: { type: string }
+        end_time: { type: string }
+        status: { $ref: '#/components/schemas/BookingStatus' }
+        attendees: { type: integer }
