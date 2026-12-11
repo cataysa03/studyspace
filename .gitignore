@@ -1,0 +1,13 @@
+# local secrets
+.env
+docker/.env
+
+# dependencies and generated files
+node_modules/
+coverage/
+*.log
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
