@@ -1,0 +1,92 @@
+name: studyspace
+
+services:
+  # Static frontend (HTML, CSS, ES modules) - no build step
+  frontend-server:
+    image: nginx:1.27-alpine
+    container_name: studyspace-frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ../src/frontend:/usr/share/nginx/html:ro
+      - ./nginx/frontend.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - frontend
+    restart: unless-stopped
+
+  # Reverse proxy in front of the API: http://localhost:8081/api/* -> app:3000/*
+  backend-server:
+    image: nginx:1.27-alpine
+    container_name: studyspace-backend
+    ports:
+      - "8081:80"
+    volumes:
+      - ./nginx/backend.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  # Node.js 22 + Express 5 REST API (business logic)
+  app:
+    build:
+      context: ../src/backend
+    container_name: studyspace-app
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-studyspace}
+      DB_USER: ${APP_DB_USER:-studyspace_app}
+      DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in docker/.env}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in docker/.env}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Prague}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+      PANEL_RATE_LIMIT_MAX: ${PANEL_RATE_LIMIT_MAX:-30}
+    expose:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+
+  # PostgreSQL 16; the schema is created on first start from postgres/initdb
+  db:
+    image: postgres:16-alpine
+    container_name: studyspace-db
+    ports:
+      - "127.0.0.1:${DB_PUBLISHED_PORT:-5442}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-studyspace}
+      POSTGRES_USER: ${POSTGRES_USER:-studyspace_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      APP_DB_USER: ${APP_DB_USER:-studyspace_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in docker/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  pgdata:
