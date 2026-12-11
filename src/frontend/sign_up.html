@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account – StudySpace</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<site-header></site-header>
+
+<main>
+    <div class="auth">
+        <form id="sign-up-form" class="card stack" novalidate>
+            <h1>Create account</h1>
+            <p class="muted small">Student accounts can book rooms. Library staff accounts are created by the administrator.</p>
+            <div class="field">
+                <label for="username">Name</label>
+                <input id="username" class="input" autocomplete="nickname" minlength="2" maxlength="50" required>
+            </div>
+            <div class="field">
+                <label for="email">University e-mail</label>
+                <input id="email" class="input" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" class="input" type="password" autocomplete="new-password" minlength="8" required>
+                <span class="hint">At least 8 characters.</span>
+            </div>
+            <div id="message" role="alert" hidden></div>
+            <button class="btn btn--large btn--block" type="submit">Create account</button>
+            <p class="small">Already registered? <a href="sign_in.html">Sign in</a></p>
+        </form>
+    </div>
+</main>
+
+<site-footer></site-footer>
+<script type="module" src="js/pages/sign-up.js"></script>
+</body>
+</html>

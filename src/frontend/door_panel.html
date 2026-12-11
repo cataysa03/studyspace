@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Door panel – StudySpace</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<!-- Room chooser, shown without ?room=CODE -->
+<div id="chooser" hidden>
+    <site-header></site-header>
+    <main class="container page">
+        <h1>Door panels</h1>
+        <p class="muted">Each room has a tablet at its door. Choose a room to open its panel (in a real installation the tablet starts on its own room).</p>
+        <div id="room-picker" class="room-picker"></div>
+    </main>
+    <site-footer></site-footer>
+</div>
+
+<!-- Kiosk view -->
+<div id="kiosk" class="kiosk" hidden>
+    <header class="kiosk__top">
+        <div>
+            <div class="kiosk__room" id="room-name"></div>
+            <div class="muted small" id="room-meta"></div>
+        </div>
+        <div style="text-align:right">
+            <div class="kiosk__clock" id="clock" aria-live="off"></div>
+            <a class="small" href="door_panel.html">All rooms</a>
+        </div>
+    </header>
+    <div class="kiosk__body">
+        <section id="status" class="status" data-state="free" aria-live="polite">
+            <div class="status__title" id="status-title">…</div>
+            <div class="status__detail" id="status-detail"></div>
+            <div class="status__countdown" id="countdown" hidden></div>
+        </section>
+        <div class="stack">
+            <form id="code-form" class="card stack" novalidate>
+                <label for="code" class="label">Booking code</label>
+                <input id="code" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••">
+                <div class="grid-2">
+                    <button type="submit" class="btn btn--large" data-action="check-in">Check in</button>
+                    <button type="submit" class="btn btn--large btn--secondary" data-action="release">Leave &amp; release</button>
+                </div>
+                <div id="result" role="status" hidden></div>
+            </form>
+            <section class="card">
+                <h3>Later today</h3>
+                <ul class="agenda" id="agenda"></ul>
+                <p class="small muted" id="hours" style="margin: var(--space-3) 0 0"></p>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="js/pages/door-panel.js"></script>
+</body>
+</html>

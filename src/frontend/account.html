@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My bookings – StudySpace</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<site-header></site-header>
+
+<main class="container page">
+    <div class="row row--between">
+        <h1>My bookings</h1>
+        <a class="btn" href="home.html">Book a room</a>
+    </div>
+    <div id="ban-banner" class="alert alert--danger" role="alert" hidden></div>
+
+    <section class="stats" aria-label="My standing">
+        <div class="card">
+            <div class="label">Hours this week</div>
+            <div class="stat__value" id="week-used"></div>
+            <div class="meter" aria-hidden="true"><div class="meter__bar" id="week-bar" style="width:0"></div></div>
+            <p class="small muted" id="week-left" style="margin:var(--space-2) 0 0"></p>
+        </div>
+        <div class="card">
+            <div class="label">No-shows (last 30 days)</div>
+            <div class="strikes" id="strikes"></div>
+            <p class="small muted" id="strike-text" style="margin:0"></p>
+        </div>
+        <div class="card">
+            <div class="label">How check-in works</div>
+            <p class="small" style="margin:var(--space-2) 0 0">Type your booking code at the room's door panel from 10 minutes before until 15 minutes after the start.</p>
+        </div>
+    </section>
+
+    <div id="message" role="alert" hidden></div>
+
+    <h2>Upcoming</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Code</th><th>People</th><th>Status</th><th class="actions"></th></tr></thead>
+            <tbody id="upcoming-body"></tbody>
+        </table>
+    </div>
+
+    <h2 style="margin-top: var(--space-6)">History</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Purpose</th><th>Status</th></tr></thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </div>
+</main>
+
+<site-footer></site-footer>
+<script type="module" src="js/pages/account.js"></script>
+</body>
+</html>

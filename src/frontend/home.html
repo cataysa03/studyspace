@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StudySpace – find a study room</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<site-header></site-header>
+
+<main class="container">
+    <section class="hero">
+        <h1>Find a quiet place to study.</h1>
+        <p>Pick a day, see which library rooms are free and book a slot in seconds. Check in at the door panel within 15 minutes, or the room is released for others.</p>
+    </section>
+
+    <section class="card" aria-labelledby="filter-title">
+        <h2 id="filter-title" class="visually-hidden">Filters</h2>
+        <form id="filters" class="filters">
+            <div class="field">
+                <label for="date">Date</label>
+                <input id="date" class="input" type="date" required>
+            </div>
+            <div class="field">
+                <label for="capacity">People</label>
+                <select id="capacity" class="select">
+                    <option value="1">Any size</option>
+                    <option value="2">2 or more</option>
+                    <option value="4">4 or more</option>
+                    <option value="6">6 or more</option>
+                    <option value="10">10 or more</option>
+                </select>
+            </div>
+            <fieldset class="field filters__amenities" style="border:0;padding:0;margin:0">
+                <legend class="label">Equipment</legend>
+                <div id="amenity-filter" class="checks"></div>
+            </fieldset>
+        </form>
+    </section>
+
+    <div class="row row--between" style="margin-top: var(--space-5)">
+        <p id="result-summary" class="muted" style="margin:0" role="status"></p>
+        <div class="legend" aria-hidden="true">
+            <span class="l-free">Free</span><span class="l-booked">Booked</span><span class="l-closed">Closed</span><span class="l-past">Past</span>
+        </div>
+    </div>
+    <div id="page-error" role="alert" hidden></div>
+    <div id="room-list" class="room-list"></div>
+
+    <div class="info-grid">
+        <section class="card">
+            <h2>Opening hours</h2>
+            <table class="table"><tbody id="hours-body"></tbody></table>
+            <p class="small muted" id="timezone-note"></p>
+        </section>
+        <section class="card">
+            <h2>Closures</h2>
+            <ul id="closure-list" class="agenda"></ul>
+        </section>
+        <section class="card">
+            <h2>House rules</h2>
+            <ul class="rules">
+                <li>Book in 30-minute steps, from 30 minutes up to 3 hours.</li>
+                <li>Up to 6 hours per week and at most 14 days ahead.</li>
+                <li>Check in at the door panel from 10 minutes before until 15 minutes after the start.</li>
+                <li>A missed check-in counts as a no-show. Three no-shows within 30 days block booking for 7 days.</li>
+                <li>Leaving early? Release the room at the door panel so others can use it.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+
+<site-footer></site-footer>
+
+<dialog id="booking-dialog" class="dialog" aria-labelledby="booking-title">
+    <div class="dialog__header">
+        <h2 id="booking-title">Book a room</h2>
+        <button type="button" class="btn btn--ghost" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="dialog__body">
+        <div id="booking-signin" class="stack" hidden>
+            <p>You need an account to book a room.</p>
+            <div class="row">
+                <a class="btn" id="signin-link" href="sign_in.html?next=home.html">Sign in</a>
+                <a class="btn btn--secondary" href="sign_up.html">Create account</a>
+            </div>
+        </div>
+        <form id="booking-form" class="stack" novalidate hidden>
+            <p id="booking-room" class="muted" style="margin:0"></p>
+            <div class="grid-2">
+                <div class="field">
+                    <label for="booking-start">Start</label>
+                    <select id="booking-start" class="select"></select>
+                </div>
+                <div class="field">
+                    <label for="booking-end">End</label>
+                    <select id="booking-end" class="select"></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="booking-attendees">Number of people</label>
+                <input id="booking-attendees" class="input" type="number" min="1" value="1" required>
+                <span class="hint" id="booking-capacity"></span>
+            </div>
+            <div class="field">
+                <label for="booking-purpose">Purpose <span class="muted">(optional)</span></label>
+                <input id="booking-purpose" class="input" maxlength="200" placeholder="e.g. Database exam revision">
+            </div>
+            <div id="booking-error" role="alert" hidden></div>
+            <button type="submit" class="btn btn--large btn--block">Confirm booking</button>
+        </form>
+        <div id="booking-done" class="stack" hidden>
+            <p class="alert alert--success" style="margin:0">Booked! Use this code at the door panel to check in:</p>
+            <div id="booking-code" class="booking-code"></div>
+            <p id="booking-summary"></p>
+            <div class="row">
+                <a class="btn" href="account.html">My bookings</a>
+                <button type="button" class="btn btn--secondary" data-close>Close</button>
+            </div>
+        </div>
+    </div>
+</dialog>
+
+<script type="module" src="js/pages/home.js"></script>
+</body>
+</html>

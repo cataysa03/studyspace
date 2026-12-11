@@ -1,0 +1,62 @@
+/* ---------- home ---------- */
+.hero { padding-block: var(--space-7) var(--space-5); }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); max-width: 18ch; }
+.hero p { font-size: var(--text-lg); max-width: 55ch; color: var(--color-text-muted); }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-4); align-items: end; }
+.filters__amenities { grid-column: 1 / -1; }
+.room-list { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
+.room-card__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.room-card__head h3 { margin: 0; font-family: var(--font-serif); font-size: var(--text-xl); }
+.room-card__meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-5); margin-top: var(--space-7); }
+.rules li { margin-bottom: var(--space-2); }
+.booking-code { font-family: var(--font-mono); font-size: 2.6rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; color: var(--color-primary); padding: var(--space-3); border: 2px dashed var(--color-primary); border-radius: var(--radius-md); }
+
+/* ---------- auth ---------- */
+.auth { display: grid; place-items: center; padding: var(--space-7) var(--space-4); }
+.auth .card { width: min(100%, 26rem); }
+
+/* ---------- account ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.stat__value { font-size: var(--text-2xl); font-weight: 800; font-family: var(--font-serif); }
+.strikes { display: flex; gap: var(--space-2); margin-block: var(--space-2); }
+.strikes span { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid var(--color-border-strong); }
+.strikes span.on { background: var(--color-danger); border-color: var(--color-danger); }
+
+/* ---------- dashboard ---------- */
+.hours-grid { display: grid; grid-template-columns: 7rem auto 1fr 1fr; gap: var(--space-2) var(--space-4); align-items: center; max-width: 38rem; }
+.bar-cell { min-width: 9rem; }
+
+/* ---------- door panel (kiosk) ---------- */
+.kiosk { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; background: var(--color-bg); }
+.kiosk__top { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-6); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.kiosk__room { font-family: var(--font-serif); font-size: var(--text-2xl); font-weight: 700; }
+.kiosk__clock { font-family: var(--font-mono); font-size: var(--text-2xl); font-weight: 700; }
+.kiosk__body { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-5); padding: var(--space-5) var(--space-6); }
+@media (max-width: 860px) { .kiosk__body { grid-template-columns: 1fr; } }
+.status {
+  --status-color: #1f7a3a; /* fixed colours: white text must stay readable in both themes */
+  display: flex; flex-direction: column; justify-content: center; gap: var(--space-3);
+  min-height: 20rem; padding: var(--space-6); border-radius: var(--radius-lg);
+  background: var(--status-color); color: #fff; transition: background 400ms ease;
+}
+.status[data-state="check_in_open"] { --status-color: #c98507; }
+.status[data-state="occupied"] { --status-color: #b8342a; }
+.status[data-state="closed"], .status[data-state="outside_hours"] { --status-color: #55554e; }
+.status__title { font-family: var(--font-serif); font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 800; line-height: 1; }
+.status__detail { font-size: var(--text-xl); opacity: 0.95; }
+.status__countdown { font-family: var(--font-mono); font-size: var(--text-3xl); font-weight: 800; }
+.status[data-state="check_in_open"] .status__title { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.6; } }
+.code-input {
+  width: 100%; padding: 0.7rem; font-family: var(--font-mono); font-size: 2.2rem; font-weight: 800;
+  text-align: center; letter-spacing: 0.35em; text-transform: uppercase;
+  border: 2px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+}
+.agenda { list-style: none; margin: 0; padding: 0; }
+.agenda li { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+.room-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--space-4); }
+.room-picker a { text-decoration: none; color: inherit; }
+.room-picker a:hover .card { border-color: var(--color-primary); }
+.flash { animation: flash 600ms ease; }
+@keyframes flash { from { transform: scale(0.97); opacity: 0.4; } }

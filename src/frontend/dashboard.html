@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard – StudySpace</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<site-header></site-header>
+
+<main class="container page">
+    <h1>Library dashboard</h1>
+    <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="tab-bookings" id="t-bookings">Bookings</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-rooms" id="t-rooms">Rooms</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-hours" id="t-hours">Opening hours</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-closures" id="t-closures">Closures</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="tab-stats" id="t-stats">Utilisation</button>
+    </div>
+    <div id="message" role="alert" hidden></div>
+
+    <!-- Bookings -->
+    <section id="tab-bookings" role="tabpanel" aria-labelledby="t-bookings" class="stack">
+        <form id="booking-filter" class="row">
+            <div class="field"><label for="f-date">Date</label><input id="f-date" class="input" type="date"></div>
+            <div class="field">
+                <label for="f-status">Status</label>
+                <select id="f-status" class="select">
+                    <option value="">All</option>
+                    <option value="booked">Booked</option>
+                    <option value="checked_in">Checked in</option>
+                    <option value="completed">Completed</option>
+                    <option value="no_show">No-show</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="field"><label for="f-room">Room</label><select id="f-room" class="select"></select></div>
+        </form>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Time</th><th>Room</th><th>Student</th><th>People</th><th>Code</th><th>Status</th><th class="actions"></th></tr></thead>
+                <tbody id="bookings-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Rooms -->
+    <section id="tab-rooms" role="tabpanel" aria-labelledby="t-rooms" class="stack" hidden>
+        <div class="row row--between">
+            <p class="muted" style="margin:0">Rooms with booking history cannot be deleted; deactivate them instead.</p>
+            <button type="button" class="btn" id="add-room">Add room</button>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Code</th><th>Name</th><th>Floor</th><th>Capacity</th><th>Equipment</th><th>Status</th><th class="actions"></th></tr></thead>
+                <tbody id="rooms-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Opening hours -->
+    <section id="tab-hours" role="tabpanel" aria-labelledby="t-hours" hidden>
+        <form id="hours-form" class="card stack" novalidate>
+            <p class="muted" style="margin:0">Times in 30-minute steps; 24:00 means midnight. Existing bookings are kept when hours change.</p>
+            <div class="hours-grid" id="hours-grid"></div>
+            <div><button type="submit" class="btn">Save opening hours</button></div>
+        </form>
+    </section>
+
+    <!-- Closures -->
+    <section id="tab-closures" role="tabpanel" aria-labelledby="t-closures" class="stack" hidden>
+        <form id="closure-form" class="card stack" novalidate>
+            <h2 style="font-size: var(--text-xl)">New closure</h2>
+            <p class="small muted" style="margin:0">Active bookings that overlap the closure are cancelled and their owners notified.</p>
+            <div class="grid-2">
+                <div class="field"><label for="c-room">Room</label><select id="c-room" class="select"></select></div>
+                <div class="field"><label for="c-reason">Reason</label><input id="c-reason" class="input" maxlength="200" required></div>
+                <div class="field"><label for="c-start">From</label><input id="c-start" class="input" type="datetime-local" required></div>
+                <div class="field"><label for="c-end">Until</label><input id="c-end" class="input" type="datetime-local" required></div>
+            </div>
+            <div><button type="submit" class="btn">Add closure</button></div>
+        </form>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Room</th><th>From</th><th>Until</th><th>Reason</th><th class="actions"></th></tr></thead>
+                <tbody id="closures-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Utilisation -->
+    <section id="tab-stats" role="tabpanel" aria-labelledby="t-stats" class="stack" hidden>
+        <form id="stats-form" class="row">
+            <div class="field"><label for="s-from">From</label><input id="s-from" class="input" type="date" required></div>
+            <div class="field"><label for="s-to">To</label><input id="s-to" class="input" type="date" required></div>
+            <button type="submit" class="btn" style="align-self:end">Show</button>
+        </form>
+        <p class="small muted" id="stats-note"></p>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Room</th><th>Bookings</th><th>Booked</th><th>Used</th><th>No-shows</th><th>Cancelled</th><th>Utilisation</th></tr></thead>
+                <tbody id="stats-body"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<site-footer></site-footer>
+
+<dialog id="room-dialog" class="dialog" aria-labelledby="room-title">
+    <div class="dialog__header">
+        <h2 id="room-title">Room</h2>
+        <button type="button" class="btn btn--ghost" data-close aria-label="Close">✕</button>
+    </div>
+    <form id="room-form" class="dialog__body stack" novalidate>
+        <div class="grid-2">
+            <div class="field"><label for="r-code">Code</label><input id="r-code" class="input" maxlength="12" pattern="[A-Za-z0-9-]{2,12}" required><span class="hint">e.g. G-03</span></div>
+            <div class="field"><label for="r-name">Name</label><input id="r-name" class="input" maxlength="100" required></div>
+            <div class="field"><label for="r-floor">Floor</label><input id="r-floor" class="input" type="number" min="-5" max="50" value="0" required></div>
+            <div class="field"><label for="r-capacity">Capacity</label><input id="r-capacity" class="input" type="number" min="1" max="50" value="4" required></div>
+        </div>
+        <div class="field"><label for="r-description">Description</label><textarea id="r-description" class="textarea" maxlength="1000"></textarea></div>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+            <legend class="label">Equipment</legend>
+            <div id="r-amenities" class="checks"></div>
+        </fieldset>
+        <label class="check" style="align-self:start"><input id="r-active" type="checkbox" checked> Available for booking</label>
+        <div id="room-error" role="alert" hidden></div>
+        <button type="submit" class="btn btn--block">Save room</button>
+    </form>
+</dialog>
+
+<script type="module" src="js/pages/dashboard.js"></script>
+</body>
+</html>

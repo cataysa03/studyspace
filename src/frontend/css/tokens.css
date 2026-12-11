@@ -1,0 +1,113 @@
+/* Design tokens. Components use only the semantic tokens (second block), so the dark theme
+   only has to redefine those. */
+:root {
+  /* palette */
+  --teal-50: #effaf8;
+  --teal-100: #d3f1ec;
+  --teal-500: #14958a;
+  --teal-600: #0f766e;
+  --teal-700: #115e59;
+  --teal-900: #123c3a;
+  --amber-100: #fdf0d2;
+  --amber-500: #e5a019;
+  --amber-700: #9a5d06;
+  --red-100: #fde2e1;
+  --red-600: #c9372c;
+  --red-800: #8c1d16;
+  --green-100: #dff5e3;
+  --green-600: #23863e;
+  --slate-0: #ffffff;
+  --slate-50: #f7f7f4;
+  --slate-100: #efefea;
+  --slate-200: #e1e1da;
+  --slate-300: #c9c9c0;
+  --slate-500: #75756c;
+  --slate-700: #3f3f39;
+  --slate-800: #2a2a26;
+  --slate-900: #1b1b18;
+
+  /* semantic */
+  --color-bg: var(--slate-50);
+  --color-surface: var(--slate-0);
+  --color-surface-muted: var(--slate-100);
+  --color-border: var(--slate-200);
+  --color-border-strong: var(--slate-300);
+  --color-text: var(--slate-900);
+  --color-text-muted: var(--slate-500);
+  --color-primary: var(--teal-600);
+  --color-primary-hover: var(--teal-700);
+  --color-primary-soft: var(--teal-50);
+  --color-on-primary: #ffffff;
+  --color-accent: var(--amber-500);
+  --color-success: var(--green-600);
+  --color-success-soft: var(--green-100);
+  --color-warning: var(--amber-700);
+  --color-warning-soft: var(--amber-100);
+  --color-danger: var(--red-600);
+  --color-danger-soft: var(--red-100);
+  --color-focus: var(--amber-500);
+
+  /* timeline */
+  --slot-free: #cdeee8;
+  --slot-free-hover: #9fdcd1;
+  --slot-booked: var(--slate-300);
+  --slot-closed: repeating-linear-gradient(135deg, var(--red-100) 0 6px, transparent 6px 12px);
+  --slot-past: var(--slate-100);
+
+  /* type */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.8rem;
+  --text-3xl: 2.4rem;
+
+  /* spacing, shape, depth */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.08);
+  --content-width: 72rem;
+  --transition: 150ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141412;
+    --color-surface: #1f1f1c;
+    --color-surface-muted: #282824;
+    --color-border: #34342f;
+    --color-border-strong: #4a4a43;
+    --color-text: #ecece6;
+    --color-text-muted: #a3a39a;
+    --color-primary: #2bb3a5;
+    --color-primary-hover: #4cc8bb;
+    --color-primary-soft: #16302d;
+    --color-on-primary: #0b1f1d;
+    --color-success-soft: #193222;
+    --color-success: #5ccf78;
+    --color-warning-soft: #3a2c10;
+    --color-warning: #f0b84a;
+    --color-danger-soft: #3d1a17;
+    --color-danger: #ff7b6e;
+    --slot-free: #16302d;
+    --slot-free-hover: #1f4440;
+    --slot-booked: #4a4a43;
+    --slot-closed: repeating-linear-gradient(135deg, #4d2420 0 6px, transparent 6px 12px);
+    --slot-past: #282824;
+    --shadow-md: 0 6px 20px rgb(0 0 0 / 0.4);
+  }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in – StudySpace</title>
+    <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<site-header></site-header>
+
+<main>
+    <div class="auth">
+        <form id="sign-in-form" class="card stack" novalidate>
+            <h1>Sign in</h1>
+            <div class="field">
+                <label for="email">E-mail</label>
+                <input id="email" class="input" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" class="input" type="password" autocomplete="current-password" required>
+            </div>
+            <div id="message" role="alert" hidden></div>
+            <button class="btn btn--large btn--block" type="submit">Sign in</button>
+            <p class="small"><a href="forgot_password.html">Forgot your password?</a> · <a href="sign_up.html">Create an account</a></p>
+        </form>
+    </div>
+</main>
+
+<site-footer></site-footer>
+<script type="module" src="js/pages/sign-in.js"></script>
+</body>
+</html>
